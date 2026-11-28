@@ -1,0 +1,1424 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Chamada Digital | Best Way (Arquitetura em Camadas)</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--navy:#14243a;--blue:#2459a6;--cyan:#eaf3ff;--bg:#f4f6fa;--ink:#1c2735;--muted:#66758a;--line:#dce3ed;--green:#16845b;--red:#bd3e48;--amber:#a76a12}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,Segoe UI,Arial,sans-serif}
+button,input,select{font:inherit}
+button{cursor:pointer;border:0;border-radius:9px;padding:10px 14px;background:var(--blue);color:#fff;font-weight:650;transition:opacity .15s}
+button:hover{opacity:.92}
+button.secondary{background:#e8edf5;color:var(--navy)}
+button.danger{background:#fff0f0;color:var(--red)}
+button.small{padding:6px 10px;font-size:13px}
+input,select{width:100%;padding:10px 11px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink)}
+label{display:block;font-size:13px;font-weight:650;margin:10px 0 5px}
+header{background:var(--navy);color:#fff;padding:14px 22px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand{font-size:19px;font-weight:800;letter-spacing:.2px}.brand span{color:#8dc3ff}
+.topright{display:flex;align-items:center;gap:12px;font-size:13px}
+.layout{display:grid;grid-template-columns:230px minmax(0,1fr);min-height:calc(100vh - 58px)}
+aside{background:#fff;border-right:1px solid var(--line);padding:18px 12px}
+.navbtn{width:100%;text-align:left;background:transparent;color:#33445b;margin:3px 0;font-weight:600}
+.navbtn.active,.navbtn:hover{background:var(--cyan);color:var(--blue)}
+main{padding:25px;max-width:1450px;width:100%;margin:0 auto}
+h1{font-size:25px;margin:0 0 5px}h2{font-size:18px;margin:0 0 14px}
+.muted{color:var(--muted)}.sub{margin:0 0 22px;color:var(--muted)}
+.cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px;margin:18px 0}
+.card,.panel{background:#fff;border:1px solid var(--line);border-radius:13px;padding:17px;box-shadow:0 2px 8px #15263b08}
+.metric{font-size:27px;font-weight:800;margin-top:5px}.metriclabel{font-size:13px;color:var(--muted)}
+.toolbar{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:12px 0}
+.toolbar input{max-width:300px}
+.tablewrap{overflow:auto}
+table{border-collapse:collapse;width:100%;min-width:620px}
+th,td{text-align:left;padding:11px 10px;border-bottom:1px solid var(--line);font-size:14px}
+th{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;background:#fafbfd}
+.pill{display:inline-block;border-radius:30px;padding:3px 9px;font-size:12px;font-weight:700;background:#edf1f6;color:#46566b}
+.pill.ok{background:#e5f6ed;color:var(--green)}.pill.no{background:#fff0f0;color:var(--red)}.pill.warn{background:#fff4df;color:var(--amber)}
+.formgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 13px}.span2{grid-column:1/-1}
+.hidden{display:none!important}
+.loginwrap{min-height:100vh;display:grid;place-items:center;padding:20px}
+.login{width:min(420px,100%);background:#fff;padding:28px;border-radius:16px;border:1px solid var(--line);box-shadow:0 10px 40px #15263b12}
+.login button{width:100%;margin-top:17px}
+.notice{padding:11px 13px;border-radius:9px;background:#edf5ff;color:#254d7c;margin:12px 0;font-size:13px}
+.error{background:#fff0f0;color:#9c2631}.success{background:#eaf8f0;color:#176443}.warnbox{background:#fff4df;color:#7a4d0b}
+.actions{display:flex;gap:7px;flex-wrap:wrap}.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.attrow{display:grid;grid-template-columns:minmax(150px,1fr) 140px;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.statusselect{min-width:130px}.empty{text-align:center;padding:28px;color:var(--muted)}
+#app{display:none}.sync{font-size:12px;font-weight:600}.sync.pending{color:var(--amber)}.sync.online{color:var(--green)}
+dialog{border:0;border-radius:14px;padding:22px;width:min(560px,calc(100% - 24px));box-shadow:0 20px 70px #101d3270}
+dialog::backdrop{background:#101d3277}
+.modalhead{display:flex;justify-content:space-between;align-items:center}.modalhead h2{margin:0}
+footer{padding:20px;text-align:center;color:var(--muted);font-size:12px}
+@media(max-width:850px){.layout{grid-template-columns:1fr}aside{border-right:0;border-bottom:1px solid var(--line);display:flex;overflow:auto;padding:8px}.navbtn{white-space:nowrap;width:auto}.cards{grid-template-columns:repeat(2,minmax(0,1fr))}main{padding:17px}}
+@media(max-width:520px){.cards,.formgrid{grid-template-columns:1fr}.span2{grid-column:auto}.topright{font-size:11px}.brand{font-size:16px}header{padding:12px}.attrow{grid-template-columns:1fr 130px}}
+</style>
+</head>
+<body>
+
+<!-- ==================== TELA DE LOGIN ==================== -->
+<section id="loginView" class="loginwrap">
+ <div class="login">
+  <div class="brand" style="color:#14243a">CHAMADA <span>DIGITAL</span></div>
+  <p class="muted">Gestão de frequência · ONG Best Way</p>
+  <div id="loginMsg" class="notice hidden"></div>
+  <label for="email">E-mail</label>
+  <input id="email" type="email" autocomplete="username" placeholder="seu@email.com">
+  <label for="password">Senha</label>
+  <input id="password" type="password" autocomplete="current-password" placeholder="Sua senha">
+  <button id="loginBtn">Entrar</button>
+  <p class="muted" style="font-size:12px;margin-top:16px">Acesso restrito a educadores e administradores autorizados da ONG Best Way.</p>
+ </div>
+</section>
+
+<!-- ==================== APLICAÇÃO PRINCIPAL ==================== -->
+<div id="app">
+<header>
+  <div class="brand">CHAMADA <span>DIGITAL</span></div>
+  <div class="topright">
+    <span id="netBadge" class="pill ok">Online</span>
+    <span id="who"></span>
+    <button id="logoutBtn" class="secondary small">Sair</button>
+  </div>
+</header>
+
+<div class="layout">
+<aside id="nav">
+ <button class="navbtn active" data-page="dashboard">Visão geral</button>
+ <button class="navbtn" data-page="attendance">Registrar chamada</button>
+ <button class="navbtn" data-page="history">Consultar / Corrigir</button>
+ <button class="navbtn" data-page="students">Alunos</button>
+ <button class="navbtn" data-page="classes">Turmas</button>
+ <button class="navbtn" data-page="enrollments">Matrículas</button>
+ <button class="navbtn admin-only" data-page="poles">Polos</button>
+ <button class="navbtn admin-only" data-page="users">Usuários</button>
+ <button class="navbtn" data-page="reports">Relatórios</button>
+</aside>
+
+<main>
+<!-- DASHBOARD -->
+<section id="page-dashboard" class="page">
+ <h1>Visão geral</h1><p class="sub">Acompanhamento das atividades da ONG.</p>
+ <div id="offlinePendingBanner" class="notice warnbox hidden"></div>
+ <div class="cards">
+  <div class="card"><div class="metriclabel">Alunos ativos</div><div class="metric" id="mStudents">—</div></div>
+  <div class="card"><div class="metriclabel">Turmas ativas</div><div class="metric" id="mClasses">—</div></div>
+  <div class="card"><div class="metriclabel">Polos ativos</div><div class="metric" id="mPoles">—</div></div>
+  <div class="card"><div class="metriclabel">Chamadas concluídas</div><div class="metric" id="mLessons">—</div></div>
+ </div>
+ <div class="panel">
+  <h2>Atalhos rápidos</h2>
+  <div class="actions">
+    <button data-go="attendance">Registrar chamada</button>
+    <button class="secondary" data-go="history">Consultar chamadas anteriores</button>
+    <button class="secondary" data-go="students">Cadastrar aluno</button>
+    <button class="secondary" data-go="reports">Ver relatórios</button>
+  </div>
+ </div>
+</section>
+
+<!-- CHAMADA ELETRÔNICA -->
+<section id="page-attendance" class="page hidden">
+ <h1>Registrar chamada</h1><p class="sub">Selecione uma turma e a data da aula. Marcações pendentes não viram ausência automaticamente.</p>
+ <div class="panel">
+  <div class="formgrid">
+   <div><label for="attClass">Turma</label><select id="attClass"></select></div>
+   <div><label for="attDate">Data da aula</label><input type="date" id="attDate"></div>
+   <div><label for="attSession">Identificação da sessão (opcional)</label><input id="attSession" placeholder="Ex.: aula regular / 2ª sessão"></div>
+   <div style="align-self:end"><button id="loadRoster" class="secondary" style="width:100%">Carregar alunos</button></div>
+  </div>
+ </div>
+ <div id="attendanceArea" class="panel hidden" style="margin-top:14px">
+  <div class="row" style="justify-content:space-between"><h2 style="margin:0">Lista de presença</h2><span id="syncStatus" class="sync"></span></div>
+  <div id="draftNotice" class="notice warnbox hidden"></div>
+  <div id="roster"></div>
+  <div class="toolbar">
+    <span class="muted" id="pendingCount">0 pendências</span>
+    <div class="actions">
+      <button class="secondary" id="saveLocal">Salvar neste dispositivo</button>
+      <button id="submitAttendance">Concluir e sincronizar</button>
+    </div>
+  </div>
+ </div>
+</section>
+
+<!-- HISTÓRICO E CORREÇÃO -->
+<section id="page-history" class="page hidden">
+ <h1>Consultar e Corrigir Chamadas</h1><p class="sub">Histórico de chamadas concluídas. Todas as correções são auditadas no banco (RF009).</p>
+ <div class="panel tablewrap">
+  <table>
+    <thead><tr><th>Data</th><th>Turma</th><th>Sessão</th><th>Concluída em</th><th>Ações</th></tr></thead>
+    <tbody id="historyBody"></tbody>
+  </table>
+ </div>
+</section>
+
+<!-- ALUNOS -->
+<section id="page-students" class="page hidden">
+ <h1>Alunos</h1><p class="sub">Cadastro único de participantes da ONG.</p>
+ <div class="toolbar"><input id="studentSearch" placeholder="Buscar aluno..."><button id="newStudent">Novo aluno</button></div>
+ <div class="panel tablewrap">
+  <table>
+    <thead><tr><th>Nome</th><th>Nascimento</th><th>Responsável / contato</th><th>Situação</th><th>Ações</th></tr></thead>
+    <tbody id="studentsBody"></tbody>
+  </table>
+ </div>
+</section>
+
+<!-- TURMAS -->
+<section id="page-classes" class="page hidden">
+ <h1>Turmas</h1><p class="sub">Turmas, horários, polos e professores responsáveis.</p>
+ <div class="toolbar"><input id="classSearch" placeholder="Buscar turma..."><button id="newClass" class="admin-only">Nova turma</button></div>
+ <div class="panel tablewrap">
+  <table>
+    <thead><tr><th>Turma</th><th>Faixa etária</th><th>Horário</th><th>Polo</th><th>Professor</th><th>Situação</th><th>Ações</th></tr></thead>
+    <tbody id="classesBody"></tbody>
+  </table>
+ </div>
+</section>
+
+<!-- MATRÍCULAS -->
+<section id="page-enrollments" class="page hidden">
+ <h1>Matrículas</h1><p class="sub">Um aluno pode participar de várias turmas e polos.</p>
+ <div class="toolbar"><button id="newEnrollment">Nova matrícula</button></div>
+ <div class="panel tablewrap">
+  <table>
+    <thead><tr><th>Aluno</th><th>Turma</th><th>Início</th><th>Fim</th><th>Situação</th><th>Ações</th></tr></thead>
+    <tbody id="enrollmentsBody"></tbody>
+  </table>
+ </div>
+</section>
+
+<!-- POLOS -->
+<section id="page-poles" class="page hidden">
+ <h1>Polos</h1><p class="sub">Unidades de atendimento da Best Way.</p>
+ <div class="toolbar"><span class="muted">Administração de polos</span><button id="newPole">Novo polo</button></div>
+ <div class="panel tablewrap">
+  <table>
+    <thead><tr><th>Nome</th><th>Endereço</th><th>Situação</th><th>Ações</th></tr></thead>
+    <tbody id="polesBody"></tbody>
+  </table>
+ </div>
+</section>
+
+<!-- USUÁRIOS -->
+<section id="page-users" class="page hidden">
+ <h1>Usuários</h1><p class="sub">Perfis de acesso vinculados às contas do Supabase Auth.</p>
+ <div class="toolbar"><button id="newUserProfile">Vincular usuário existente</button></div>
+ <div class="panel tablewrap">
+  <table>
+    <thead><tr><th>Nome</th><th>E-mail</th><th>Perfil</th><th>Situação</th><th>Ações</th></tr></thead>
+    <tbody id="usersBody"></tbody>
+  </table>
+ </div>
+</section>
+
+<!-- RELATÓRIOS -->
+<section id="page-reports" class="page hidden">
+ <h1>Relatórios de assiduidade</h1><p class="sub">Taxa calculada como presentes ÷ (presentes + ausentes + justificados) × 100.</p>
+ <div class="panel">
+  <div class="formgrid">
+   <div><label for="reportStart">Data inicial</label><input id="reportStart" type="date"></div>
+   <div><label for="reportEnd">Data final</label><input id="reportEnd" type="date"></div>
+   <div><label for="reportPole">Polo</label><select id="reportPole"><option value="">Todos os polos</option></select></div>
+   <div><label for="reportClass">Turma</label><select id="reportClass"><option value="">Todas as turmas permitidas</option></select></div>
+   <div class="span2" style="margin-top:12px"><button id="runReport" style="width:100%">Gerar relatório</button></div>
+  </div>
+ </div>
+ <div class="cards">
+  <div class="card"><div class="metriclabel">Presentes</div><div id="rPresent" class="metric">—</div></div>
+  <div class="card"><div class="metriclabel">Ausentes</div><div id="rAbsent" class="metric">—</div></div>
+  <div class="card"><div class="metriclabel">Justificados</div><div id="rExcused" class="metric">—</div></div>
+  <div class="card"><div class="metriclabel">Taxa de presença</div><div id="rRate" class="metric">—</div></div>
+ </div>
+ <div class="panel tablewrap">
+  <h2>Alunos com ausências recorrentes</h2>
+  <p class="muted" style="font-size:13px">Indicador de acompanhamento (RF013): 3 ou mais ausências no período. Não altera matrículas automaticamente.</p>
+  <table>
+    <thead><tr><th>Aluno</th><th>Turma</th><th>Ausências</th><th>Indicador</th></tr></thead>
+    <tbody id="evasionBody"></tbody>
+  </table>
+ </div>
+</section>
+
+<div id="globalMsg" class="notice hidden"></div>
+</main>
+</div>
+<footer>Chamada Digital · Projeto P2 Engenharia de Software · ONG Best Way</footer>
+</div>
+
+<!-- MODAL DE CADASTRO / EDIÇÃO E DIÁLOGO DE CONFIRMAÇÃO CUSTOMIZADO -->
+<dialog id="modal">
+  <div class="modalhead"><h2 id="modalTitle">Cadastro</h2><button id="closeModal" class="secondary small">Fechar</button></div>
+  <form id="modalForm"></form>
+</dialog>
+
+<dialog id="confirmDialog">
+  <div class="modalhead"><h2 id="confirmTitle">Confirmação</h2></div>
+  <p id="confirmMessage" style="margin:16px 0"></p>
+  <div class="actions" style="justify-content:flex-end">
+    <button type="button" class="secondary" id="confirmCancelBtn">Cancelar</button>
+    <button type="button" id="confirmOkBtn">Confirmar</button>
+  </div>
+</dialog>
+
+<script>
+/* ============================================================================
+   CONFIGURAÇÃO INICIAL DO CLIENTE SUPABASE
+   ============================================================================ */
+const SUPABASE_URL = "https://SEU-PROJETO.supabase.co";
+const SUPABASE_ANON_KEY = "SUA-CHAVE-ANON";
+const isConfigured = !SUPABASE_URL.includes("SEU-PROJETO") && !SUPABASE_ANON_KEY.includes("SUA-CHAVE");
+const supabaseClient = isConfigured ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
+
+
+/* ============================================================================
+   CAMADA 1: REPOSITORY (Acesso a Dados Remotos Supabase e Armazenamento Local)
+   Responsabilidade: Comunicar-se exclusivamente com o banco de dados PostgreSQL
+   (via Supabase API/RPC) e com o LocalStorage para persistência offline.
+   Não contém regras de interface (DOM) nem validações complexas de fluxo.
+   ============================================================================ */
+const Repository = {
+  // --- Autenticação ---
+  async signIn(email, password) {
+    const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
+    if (error) throw error;
+    return data;
+  },
+
+  async signOut() {
+    const { error } = await supabaseClient.auth.signOut();
+    if (error) throw error;
+  },
+
+  async getSession() {
+    const { data, error } = await supabaseClient.auth.getSession();
+    if (error) throw error;
+    return data.session;
+  },
+
+  onAuthStateChange(callback) {
+    return supabaseClient.auth.onAuthStateChange(callback);
+  },
+
+  async getProfileById(userId) {
+    const { data, error } = await supabaseClient
+      .from("profiles")
+      .select("*")
+      .eq("id", userId)
+      .single();
+    if (error) throw error;
+    return data;
+  },
+
+  // --- Consultas Gerais ---
+  async fetchAllStudents() {
+    const { data, error } = await supabaseClient.from("students").select("*").order("full_name");
+    if (error) throw error;
+    return data || [];
+  },
+
+  async fetchAllClasses() {
+    const { data, error } = await supabaseClient
+      .from("classes")
+      .select("*, poles(name), teacher:profiles!classes_teacher_id_fkey(full_name)")
+      .order("name");
+    if (error) throw error;
+    return data || [];
+  },
+
+  async fetchAllPoles() {
+    const { data, error } = await supabaseClient.from("poles").select("*").order("name");
+    if (error) throw error;
+    return data || [];
+  },
+
+  async fetchAllEnrollments() {
+    const { data, error } = await supabaseClient
+      .from("enrollments")
+      .select("*, students(full_name), classes(name)")
+      .order("start_date", { ascending: false });
+    if (error) throw error;
+    return data || [];
+  },
+
+  async fetchAllProfiles() {
+    const { data, error } = await supabaseClient.from("profiles").select("*").order("full_name");
+    if (error) throw error;
+    return data || [];
+  },
+
+  async fetchRecentLessons(limit = 50) {
+    const { data, error } = await supabaseClient
+      .from("lessons")
+      .select("*, classes(name)")
+      .order("lesson_date", { ascending: false })
+      .limit(limit);
+    if (error) throw error;
+    return data || [];
+  },
+
+  async countCompletedLessons() {
+    const { count, error } = await supabaseClient
+      .from("lessons")
+      .select("id", { count: "exact", head: true })
+      .eq("completed", true);
+    if (error) throw error;
+    return count ?? 0;
+  },
+
+  // --- Mutações (CRUD) ---
+  async insertStudent(studentPayload) {
+    const { error } = await supabaseClient.from("students").insert(studentPayload);
+    if (error) throw error;
+  },
+
+  async updateStudent(id, studentPayload) {
+    const { error } = await supabaseClient.from("students").update(studentPayload).eq("id", id);
+    if (error) throw error;
+  },
+
+  async insertPole(polePayload) {
+    const { error } = await supabaseClient.from("poles").insert(polePayload);
+    if (error) throw error;
+  },
+
+  async updatePole(id, polePayload) {
+    const { error } = await supabaseClient.from("poles").update(polePayload).eq("id", id);
+    if (error) throw error;
+  },
+
+  async insertClass(classPayload) {
+    const { error } = await supabaseClient.from("classes").insert(classPayload);
+    if (error) throw error;
+  },
+
+  async updateClass(id, classPayload) {
+    const { error } = await supabaseClient.from("classes").update(classPayload).eq("id", id);
+    if (error) throw error;
+  },
+
+  async insertEnrollment(enrollmentPayload) {
+    const { error } = await supabaseClient.from("enrollments").insert(enrollmentPayload);
+    if (error) throw error;
+  },
+
+  async updateEnrollment(id, enrollmentPayload) {
+    const { error } = await supabaseClient.from("enrollments").update(enrollmentPayload).eq("id", id);
+    if (error) throw error;
+  },
+
+  async insertProfile(profilePayload) {
+    const { error } = await supabaseClient.from("profiles").insert(profilePayload);
+    if (error) throw error;
+  },
+
+  async updateProfile(id, profilePayload) {
+    const { error } = await supabaseClient.from("profiles").update(profilePayload).eq("id", id);
+    if (error) throw error;
+  },
+
+  // --- Chamada Eletrônica e Relatórios ---
+  async fetchValidEnrollmentsForDate(classId, date) {
+    const { data, error } = await supabaseClient
+      .from("enrollments")
+      .select("student_id, students(id, full_name)")
+      .eq("class_id", classId)
+      .eq("active", true)
+      .lte("start_date", date)
+      .or(`end_date.is.null,end_date.gte.${date}`);
+    if (error) throw error;
+    return data || [];
+  },
+
+  async fetchExistingLesson(classId, date, sessionLabel) {
+    const { data, error } = await supabaseClient
+      .from("lessons")
+      .select("id, attendance(student_id, status)")
+      .eq("class_id", classId)
+      .eq("lesson_date", date)
+      .ilike("session_label", sessionLabel.trim())
+      .maybeSingle();
+    if (error) throw error;
+    return data;
+  },
+
+  // Executa a RPC atômica no PostgreSQL (RF008, RF011, RNF003)
+  async submitAttendanceRPC(classId, lessonDate, sessionLabel, records) {
+    const { data, error } = await supabaseClient.rpc("submit_full_attendance", {
+      p_class_id: classId,
+      p_lesson_date: lessonDate,
+      p_session_label: sessionLabel,
+      p_records: records
+    });
+    if (error) throw error;
+    return data;
+  },
+
+  async fetchAttendanceReport({ startDate, endDate, classId, poleId }) {
+    let query = supabaseClient
+      .from("attendance")
+      .select("status, students(full_name), lessons!inner(id, lesson_date, class_id, classes!inner(name, pole_id))")
+      .gte("lessons.lesson_date", startDate || "1900-01-01")
+      .lte("lessons.lesson_date", endDate || "2999-12-31")
+      .eq("lessons.completed", true);
+
+    if (classId) query = query.eq("lessons.class_id", classId);
+    if (poleId) query = query.eq("lessons.classes.pole_id", poleId);
+
+    const { data, error } = await query;
+    if (error) throw error;
+    return data || [];
+  },
+
+  // --- Persistência Offline Local (RF010 e RNF005) ---
+  getDraftKey(userId, classId, date, session) {
+    return `chamada_v2_${userId}_${classId}_${date}_${(session || "").trim().toLowerCase()}`;
+  },
+
+  saveLocalDraft(userId, classId, date, session, payload) {
+    const key = this.getDraftKey(userId, classId, date, session);
+    localStorage.setItem(key, JSON.stringify(payload));
+  },
+
+  getLocalDraft(userId, classId, date, session) {
+    const key = this.getDraftKey(userId, classId, date, session);
+    const raw = localStorage.getItem(key);
+    if (!raw) return null;
+    try {
+      return JSON.parse(raw);
+    } catch {
+      return null;
+    }
+  },
+
+  removeLocalDraft(userId, classId, date, session) {
+    const key = this.getDraftKey(userId, classId, date, session);
+    localStorage.removeItem(key);
+  },
+
+  getAllUserDraftKeys(userId) {
+    const prefix = `chamada_v2_${userId}_`;
+    const keys = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.startsWith(prefix)) keys.push(k);
+    }
+    return keys;
+  },
+
+  clearAllUserDrafts(userId) {
+    const keys = this.getAllUserDraftKeys(userId);
+    keys.forEach(k => localStorage.removeItem(k));
+  }
+};
+
+
+/* ============================================================================
+   CAMADA 2: CONTROLLER (Estado da Aplicação, Regras de Negócio e Orquestração)
+   Responsabilidade: Gerenciar o estado em memória, aplicar validações e regras
+   de negócio (RF001 a RF013, RN001 a RN007), coordenar chamadas ao Repository
+   e instruir a View sobre o que renderizar.
+   ============================================================================ */
+const Controller = {
+  state: {
+    currentUser: null,
+    profile: null,
+    students: [],
+    classes: [],
+    poles: [],
+    enrollments: [],
+    users: [],
+    lessonsHistory: [],
+    completedLessonsCount: 0,
+    roster: [],
+    activeLessonId: null
+  },
+
+  isAdmin() {
+    return this.state.profile?.role === "admin";
+  },
+
+  getTodayISO() {
+    return new Date().toISOString().slice(0, 10);
+  },
+
+  // Inicialização da aplicação
+  async init() {
+    View.bindEvents();
+    View.setInitialDates(this.getTodayISO());
+    View.updateNetworkStatus(navigator.onLine);
+
+    window.addEventListener("online", () => View.updateNetworkStatus(true));
+    window.addEventListener("offline", () => View.updateNetworkStatus(false));
+
+    if (!isConfigured) {
+      View.showLoginMessage("Protótipo pronto. Configure SUPABASE_URL e SUPABASE_ANON_KEY no código.");
+      return;
+    }
+
+    try {
+      const session = await Repository.getSession();
+      if (session) await this.handleSessionStart(session.user);
+    } catch (err) {
+      View.showLoginMessage("Erro ao verificar sessão: " + err.message);
+    }
+
+    Repository.onAuthStateChange((_event, session) => {
+      if (!session) {
+        this.state.currentUser = null;
+        this.state.profile = null;
+        View.showLoginScreen();
+      }
+    });
+  },
+
+  // RF001: Autenticação e verificação de perfil ativo
+  async login(email, password) {
+    if (!isConfigured) {
+      View.showLoginMessage("Configure SUPABASE_URL e SUPABASE_ANON_KEY no início do arquivo.");
+      return;
+    }
+    try {
+      const { user } = await Repository.signIn(email, password);
+      await this.handleSessionStart(user);
+    } catch (err) {
+      View.showLoginMessage(err.message || "Falha ao autenticar.");
+    }
+  },
+
+  async handleSessionStart(user) {
+    try {
+      const profile = await Repository.getProfileById(user.id);
+      if (!profile || !profile.active) {
+        await Repository.signOut();
+        View.showLoginMessage("Usuário sem perfil ativo. Solicite liberação ao administrador.");
+        return;
+      }
+
+      this.state.currentUser = user;
+      this.state.profile = profile;
+
+      View.showAppScreen(profile, this.isAdmin());
+      await this.refreshAllData();
+    } catch (err) {
+      await Repository.signOut();
+      View.showLoginMessage("Perfil não encontrado ou inativo.");
+    }
+  },
+
+  // RNF005: Alerta de pendências e limpeza obrigatória de dados locais no logout
+  async logout() {
+    const userId = this.state.currentUser?.id;
+    if (userId) {
+      const pendingKeys = Repository.getAllUserDraftKeys(userId);
+      if (pendingKeys.length > 0) {
+        const confirmed = await View.askConfirmation(
+          "Pendências não sincronizadas",
+          `Existem ${pendingKeys.length} chamada(s) salva(s) apenas neste dispositivo. Por segurança (LGPD), sair apagará os dados locais. Deseja sair mesmo assim?`
+        );
+        if (!confirmed) return;
+      }
+      Repository.clearAllUserDrafts(userId);
+    }
+    await Repository.signOut();
+    location.reload();
+  },
+
+  // Sincronização do estado em memória com o banco
+  async refreshAllData() {
+    try {
+      const [students, classes, poles, enrollments, lessonsHistory, completedCount, users] = await Promise.all([
+        Repository.fetchAllStudents(),
+        Repository.fetchAllClasses(),
+        Repository.fetchAllPoles(),
+        Repository.fetchAllEnrollments(),
+        Repository.fetchRecentLessons(50),
+        Repository.countCompletedLessons(),
+        this.isAdmin() ? Repository.fetchAllProfiles() : Promise.resolve([])
+      ]);
+
+      this.state.students = students;
+      this.state.classes = classes;
+      this.state.poles = poles;
+      this.state.enrollments = enrollments;
+      this.state.lessonsHistory = lessonsHistory;
+      this.state.completedLessonsCount = completedCount;
+      this.state.users = users;
+
+      this.renderEverything();
+    } catch (err) {
+      View.showGlobalMessage("Erro ao carregar dados: " + err.message, "error");
+    }
+  },
+
+  renderEverything() {
+    View.renderDashboard(this.state);
+    View.renderStudents(this.state.students);
+    View.renderClasses(this.state.classes, this.isAdmin());
+    View.renderPoles(this.state.poles);
+    View.renderEnrollments(this.state.enrollments);
+    View.renderHistory(this.state.lessonsHistory);
+    View.renderUsers(this.state.users);
+    View.populateSelects(this.state.classes, this.state.poles);
+    this.checkOfflineBanner();
+  },
+
+  checkOfflineBanner() {
+    if (!this.state.currentUser) return;
+    const count = Repository.getAllUserDraftKeys(this.state.currentUser.id).length;
+    View.updateOfflineBanner(count);
+  },
+
+  // --- Regras de Negócio: Alunos (RF005) ---
+  async createStudent(formData) {
+    // Regra RF005: Alertar possíveis duplicidades (homônimos) sem bloquear
+    const duplicate = this.state.students.find(
+      s => s.full_name.trim().toLowerCase() === formData.full_name.trim().toLowerCase() &&
+           s.birth_date === formData.birth_date
+    );
+    if (duplicate) {
+      const proceed = await View.askConfirmation(
+        "Possível duplicidade detectada (RF005)",
+        `Já existe um aluno cadastrado como "${duplicate.full_name}" nascido na mesma data. Deseja cadastrar mesmo assim como homônimo?`
+      );
+      if (!proceed) return false;
+    }
+
+    await Repository.insertStudent({
+      ...formData,
+      created_by: this.state.currentUser.id
+    });
+    await this.refreshAllData();
+    return true;
+  },
+
+  async editStudent(id, formData) {
+    await Repository.updateStudent(id, formData);
+    await this.refreshAllData();
+    return true;
+  },
+
+  async toggleStudentStatus(id, active) {
+    const ok = await View.askConfirmation(
+      active ? "Ativar aluno" : "Inativar aluno",
+      `Confirma a ${active ? "ativação" : "inativação"} deste aluno? O histórico de chamadas será preservado (RN004).`
+    );
+    if (!ok) return;
+    try {
+      await Repository.updateStudent(id, { active });
+      await this.refreshAllData();
+      View.showGlobalMessage("Situação do aluno atualizada.", "success");
+    } catch (err) {
+      View.showGlobalMessage(err.message, "error");
+    }
+  },
+
+  // --- Regras de Negócio: Polos, Turmas, Matrículas e Usuários (RF002 a RF006) ---
+  async createPole(formData) {
+    await Repository.insertPole(formData);
+    await this.refreshAllData();
+    return true;
+  },
+
+  async togglePoleStatus(id, active) {
+    try {
+      await Repository.updatePole(id, { active });
+      await this.refreshAllData();
+      View.showGlobalMessage("Situação do polo atualizada.", "success");
+    } catch (err) {
+      View.showGlobalMessage(err.message, "error");
+    }
+  },
+
+  async createClass(formData) {
+    await Repository.insertClass({ ...formData, active: true });
+    await this.refreshAllData();
+    return true;
+  },
+
+  async editClass(id, formData) {
+    await Repository.updateClass(id, {
+      ...formData,
+      active: formData.active === "true"
+    });
+    await this.refreshAllData();
+    return true;
+  },
+
+  async createEnrollment(formData) {
+    await Repository.insertEnrollment({ ...formData, active: true });
+    await this.refreshAllData();
+    return true;
+  },
+
+  async endEnrollment(id) {
+    const ok = await View.askConfirmation(
+      "Encerrar matrícula",
+      "Deseja encerrar este vínculo na data de hoje? O histórico de presenças anteriores será mantido (RN004)."
+    );
+    if (!ok) return;
+    try {
+      await Repository.updateEnrollment(id, { active: false, end_date: this.getTodayISO() });
+      await this.refreshAllData();
+      View.showGlobalMessage("Matrícula encerrada com sucesso.", "success");
+    } catch (err) {
+      View.showGlobalMessage(err.message, "error");
+    }
+  },
+
+  async linkUserProfile(formData) {
+    await Repository.insertProfile({ ...formData, active: true });
+    await this.refreshAllData();
+    return true;
+  },
+
+  async toggleUserStatus(id, active) {
+    try {
+      await Repository.updateProfile(id, { active });
+      await this.refreshAllData();
+      View.showGlobalMessage("Status do usuário atualizado.", "success");
+    } catch (err) {
+      View.showGlobalMessage(err.message, "error");
+    }
+  },
+
+  // --- Regras de Negócio: Chamada Eletrônica e Offline (RF007 a RF011) ---
+  async loadAttendanceRoster(classId, date, sessionLabel) {
+    if (!classId || !date) {
+      View.showGlobalMessage("Selecione uma turma e a data da aula.", "error");
+      return;
+    }
+
+    const userId = this.state.currentUser.id;
+    const localDraft = Repository.getLocalDraft(userId, classId, date, sessionLabel);
+
+    try {
+      const validEnrollments = await Repository.fetchValidEnrollmentsForDate(classId, date);
+      let roster = validEnrollments.map(e => ({
+        id: e.student_id,
+        name: e.students.full_name,
+        status: "" // Permanece pendente até marcação explícita (RF008)
+      }));
+
+      const existingLesson = await Repository.fetchExistingLesson(classId, date, sessionLabel);
+      this.state.activeLessonId = existingLesson?.id || null;
+
+      if (existingLesson?.attendance) {
+        roster.forEach(student => {
+          const record = existingLesson.attendance.find(a => a.student_id === student.id);
+          if (record) student.status = record.status;
+        });
+      }
+
+      // Recupera rascunho offline se existir (RF010)
+      let draftInfo = null;
+      if (localDraft && Array.isArray(localDraft.roster)) {
+        roster.forEach(student => {
+          const saved = localDraft.roster.find(x => x.id === student.id);
+          if (saved && saved.status) student.status = saved.status;
+        });
+        draftInfo = `Rascunho offline recuperado (salvo às ${new Date(localDraft.savedAt).toLocaleTimeString("pt-BR")}). Clique em "Concluir e sincronizar" quando estiver conectado.`;
+      }
+
+      this.state.roster = roster;
+      View.renderAttendanceArea(roster, draftInfo);
+    } catch (err) {
+      // Fallback total caso o professor recarregue a página 100% offline (RF010)
+      if (localDraft && Array.isArray(localDraft.roster)) {
+        this.state.roster = localDraft.roster;
+        View.renderAttendanceArea(
+          localDraft.roster,
+          "Modo Offline: Lista recuperada do armazenamento local deste navegador."
+        );
+      } else {
+        View.showGlobalMessage("Sem conexão e nenhum rascunho local encontrado para esta aula.", "error");
+      }
+    }
+  },
+
+  updateStudentAttendanceStatus(index, newStatus, classId, date, sessionLabel) {
+    if (!this.state.roster[index]) return;
+    this.state.roster[index].status = newStatus;
+    View.updatePendingCounter(this.state.roster);
+    this.saveDraftLocally(classId, date, sessionLabel, false);
+  },
+
+  saveDraftLocally(classId, date, sessionLabel, notifyUser = true) {
+    const userId = this.state.currentUser.id;
+    Repository.saveLocalDraft(userId, classId, date, sessionLabel, {
+      roster: this.state.roster,
+      classId,
+      lessonDate: date,
+      session: sessionLabel,
+      savedAt: new Date().toISOString()
+    });
+    this.checkOfflineBanner();
+    if (notifyUser) {
+      View.showGlobalMessage("Chamada preservada neste dispositivo. Aguardando sincronização.", "success");
+    }
+  },
+
+  async submitAttendance(classId, date, sessionLabel) {
+    if (this.state.roster.length === 0) {
+      View.showGlobalMessage("Não há alunos matriculados nesta turma/data.", "error");
+      return;
+    }
+    // Regra RF008: Bloqueia conclusão se houver pendências
+    if (this.state.roster.some(r => !r.status)) {
+      View.showGlobalMessage("Preencha a situação de todos os alunos. Pendências não são convertidas em ausência.", "error");
+      return;
+    }
+
+    const userId = this.state.currentUser.id;
+    const recordsPayload = this.state.roster.map(r => ({
+      student_id: r.id,
+      status: r.status
+    }));
+
+    try {
+      const lessonId = await Repository.submitAttendanceRPC(classId, date, sessionLabel, recordsPayload);
+      this.state.activeLessonId = lessonId;
+
+      Repository.removeLocalDraft(userId, classId, date, sessionLabel);
+      this.checkOfflineBanner();
+      await this.refreshAllData();
+
+      View.markAttendanceSynced();
+      View.showGlobalMessage("Chamada concluída e sincronizada com sucesso!", "success");
+    } catch (err) {
+      this.saveDraftLocally(classId, date, sessionLabel, false);
+      View.showGlobalMessage("Falha na comunicação. A chamada ficou salva localmente neste dispositivo: " + err.message, "error");
+    }
+  },
+
+  // --- Regras de Negócio: Relatórios e Evasão (RF012, RF013, RN005, RN007) ---
+  async generateReport(filters) {
+    try {
+      const rows = await Repository.fetchAttendanceReport(filters);
+      const present = rows.filter(x => x.status === "present").length;
+      const absent = rows.filter(x => x.status === "absent").length;
+      const justified = rows.filter(x => x.status === "justified").length;
+      const total = present + absent + justified;
+
+      // Regra RN005: Taxa de presença = presentes / (presentes + ausentes + justificados) * 100
+      const rateText = total > 0 ? ((present / total) * 100).toFixed(1) + "%" : "Sem dados";
+
+      // Regra RF013 e RN007: Indicador de possível evasão (>= 3 faltas no período)
+      const absenceMap = {};
+      rows.filter(x => x.status === "absent").forEach(x => {
+        const key = `${x.students.full_name}|${x.lessons.classes.name}`;
+        absenceMap[key] = (absenceMap[key] || 0) + 1;
+      });
+
+      const evasionList = Object.entries(absenceMap)
+        .filter(([, count]) => count >= 3)
+        .map(([key, count]) => {
+          const [studentName, className] = key.split("|");
+          return { studentName, className, count };
+        })
+        .sort((a, b) => b.count - a.count);
+
+      View.renderReportResults({ present, absent, justified, rateText, evasionList });
+    } catch (err) {
+      View.showGlobalMessage("Erro ao gerar relatório: " + err.message, "error");
+    }
+  }
+};
+
+
+/* ============================================================================
+   CAMADA 3: VIEW (Manipulação de DOM, Renderização HTML e Captura de Eventos)
+   Responsabilidade: Renderizar dados na interface, gerenciar modais/diálogos,
+   escapar strings contra XSS e delegar ações do usuário ao Controller.
+   ============================================================================ */
+const View = {
+  el: id => document.getElementById(id),
+
+  escapeHtml(str = "") {
+    return String(str).replace(/[&<>"']/g, ch => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    }[ch]));
+  },
+
+  formatDateBR(isoDate) {
+    return isoDate ? new Date(isoDate + "T12:00:00").toLocaleDateString("pt-BR") : "—";
+  },
+
+  setInitialDates(todayISO) {
+    this.el("attDate").value = todayISO;
+    this.el("reportEnd").value = todayISO;
+    this.el("reportStart").value = new Date(Date.now() - 30 * 86400000).toISOString().slice(0, 10);
+  },
+
+  updateNetworkStatus(isOnline) {
+    const badge = this.el("netBadge");
+    badge.textContent = isOnline ? "Online" : "Sem conexão (Offline)";
+    badge.className = isOnline ? "pill ok" : "pill warn";
+  },
+
+  updateOfflineBanner(draftCount) {
+    const banner = this.el("offlinePendingBanner");
+    if (draftCount > 0) {
+      banner.textContent = `Atenção: Você possui ${draftCount} chamada(s) salva(s) localmente neste dispositivo aguardando sincronização.`;
+      banner.classList.remove("hidden");
+    } else {
+      banner.classList.add("hidden");
+    }
+  },
+
+  showLoginMessage(text) {
+    const msgBox = this.el("loginMsg");
+    msgBox.textContent = text;
+    msgBox.classList.remove("hidden");
+  },
+
+  showGlobalMessage(text, kind = "notice") {
+    const box = this.el("globalMsg");
+    box.className = "notice " + (kind === "error" ? "error" : kind === "success" ? "success" : kind === "warn" ? "warnbox" : "");
+    box.textContent = text;
+    box.classList.remove("hidden");
+    clearTimeout(this._msgTimer);
+    this._msgTimer = setTimeout(() => box.classList.add("hidden"), 6500);
+  },
+
+  showLoginScreen() {
+    this.el("app").style.display = "none";
+    this.el("loginView").style.display = "grid";
+  },
+
+  showAppScreen(profile, isAdmin) {
+    this.el("who").textContent = `${profile.full_name} · ${isAdmin ? "Administrador" : "Professor"}`;
+    this.el("loginView").style.display = "none";
+    this.el("app").style.display = "block";
+    document.querySelectorAll(".admin-only").forEach(node => node.classList.toggle("hidden", !isAdmin));
+  },
+
+  navigateTo(pageName) {
+    document.querySelectorAll(".page").forEach(p => p.classList.add("hidden"));
+    const target = this.el("page-" + pageName);
+    if (target) target.classList.remove("hidden");
+    document.querySelectorAll(".navbtn").forEach(b => b.classList.toggle("active", b.dataset.page === pageName));
+  },
+
+  // --- Renderizadores de Telas e Tabelas ---
+  renderDashboard(state) {
+    this.el("mStudents").textContent = state.students.filter(x => x.active).length;
+    this.el("mClasses").textContent = state.classes.filter(x => x.active).length;
+    this.el("mPoles").textContent = state.poles.filter(x => x.active).length;
+    this.el("mLessons").textContent = state.completedLessonsCount;
+  },
+
+  renderStudents(students, filter = "") {
+    const term = filter.toLowerCase();
+    const html = students
+      .filter(s => s.full_name.toLowerCase().includes(term))
+      .map(s => `
+        <tr>
+          <td>${this.escapeHtml(s.full_name)}</td>
+          <td>${this.formatDateBR(s.birth_date)}</td>
+          <td>${this.escapeHtml(s.guardian_contact || "—")}</td>
+          <td><span class="pill ${s.active ? "ok" : "no"}">${s.active ? "Ativo" : "Inativo"}</span></td>
+          <td>
+            <div class="actions">
+              <button class="secondary small" data-action="edit-student" data-id="${this.escapeHtml(s.id)}">Editar</button>
+              <button class="danger small" data-action="toggle-student" data-id="${this.escapeHtml(s.id)}" data-active="${!s.active}">
+                ${s.active ? "Inativar" : "Ativar"}
+              </button>
+            </div>
+          </td>
+        </tr>`).join("");
+
+    this.el("studentsBody").innerHTML = html || `<tr><td colspan="5" class="empty">Nenhum aluno encontrado.</td></tr>`;
+  },
+
+  renderClasses(classes, isAdmin, filter = "") {
+    const term = filter.toLowerCase();
+    const html = classes
+      .filter(c => c.name.toLowerCase().includes(term))
+      .map(c => `
+        <tr>
+          <td>${this.escapeHtml(c.name)}</td>
+          <td>${this.escapeHtml(c.age_range || "—")}</td>
+          <td>${this.escapeHtml(c.schedule || "—")}</td>
+          <td>${this.escapeHtml(c.poles?.name || "—")}</td>
+          <td>${this.escapeHtml(c.teacher?.full_name || "—")}</td>
+          <td><span class="pill ${c.active ? "ok" : "no"}">${c.active ? "Ativa" : "Inativa"}</span></td>
+          <td>${isAdmin ? `<button class="secondary small" data-edit-class="${this.escapeHtml(c.id)}">Editar</button>` : "—"}</td>
+        </tr>`).join("");
+
+    this.el("classesBody").innerHTML = html || `<tr><td colspan="7" class="empty">Nenhuma turma cadastrada.</td></tr>`;
+  },
+
+  renderPoles(poles) {
+    const html = poles.map(p => `
+      <tr>
+        <td>${this.escapeHtml(p.name)}</td>
+        <td>${this.escapeHtml(p.address || "—")}</td>
+        <td><span class="pill ${p.active ? "ok" : "no"}">${p.active ? "Ativo" : "Inativo"}</span></td>
+        <td>
+          <button class="danger small" data-toggle-pole="${this.escapeHtml(p.id)}" data-active="${!p.active}">
+            ${p.active ? "Inativar" : "Ativar"}
+          </button>
+        </td>
+      </tr>`).join("");
+
+    this.el("polesBody").innerHTML = html || `<tr><td colspan="4" class="empty">Nenhum polo cadastrado.</td></tr>`;
+  },
+
+  renderEnrollments(enrollments) {
+    const html = enrollments.map(e => `
+      <tr>
+        <td>${this.escapeHtml(e.students?.full_name || "—")}</td>
+        <td>${this.escapeHtml(e.classes?.name || "—")}</td>
+        <td>${this.formatDateBR(e.start_date)}</td>
+        <td>${this.formatDateBR(e.end_date)}</td>
+        <td><span class="pill ${e.active ? "ok" : "no"}">${e.active ? "Ativa" : "Encerrada"}</span></td>
+        <td>${e.active ? `<button class="danger small" data-end-enr="${this.escapeHtml(e.id)}">Encerrar</button>` : "—"}</td>
+      </tr>`).join("");
+
+    this.el("enrollmentsBody").innerHTML = html || `<tr><td colspan="6" class="empty">Nenhuma matrícula cadastrada.</td></tr>`;
+  },
+
+  renderHistory(lessons) {
+    const html = lessons.map(l => `
+      <tr>
+        <td>${this.formatDateBR(l.lesson_date)}</td>
+        <td>${this.escapeHtml(l.classes?.name || "—")}</td>
+        <td>${this.escapeHtml(l.session_label || "Regular")}</td>
+        <td>${l.completed_at ? new Date(l.completed_at).toLocaleString("pt-BR") : "Pendente"}</td>
+        <td>
+          <button class="secondary small"
+            data-reopen-class="${this.escapeHtml(l.class_id)}"
+            data-reopen-date="${this.escapeHtml(l.lesson_date)}"
+            data-reopen-session="${this.escapeHtml(l.session_label || "")}">
+            Abrir / Corrigir
+          </button>
+        </td>
+      </tr>`).join("");
+
+    this.el("historyBody").innerHTML = html || `<tr><td colspan="5" class="empty">Nenhuma aula registrada.</td></tr>`;
+  },
+
+  renderUsers(users) {
+    const html = users.map(u => `
+      <tr>
+        <td>${this.escapeHtml(u.full_name || "—")}</td>
+        <td>${this.escapeHtml(u.email || "—")}</td>
+        <td>${this.escapeHtml(u.role)}</td>
+        <td><span class="pill ${u.active ? "ok" : "no"}">${u.active ? "Ativo" : "Inativo"}</span></td>
+        <td>
+          <button class="danger small" data-toggle-user="${this.escapeHtml(u.id)}" data-active="${!u.active}">
+            ${u.active ? "Inativar" : "Ativar"}
+          </button>
+        </td>
+      </tr>`).join("");
+
+    this.el("usersBody").innerHTML = html || `<tr><td colspan="5" class="empty">Nenhum perfil cadastrado.</td></tr>`;
+  },
+
+  populateSelects(classes, poles) {
+    const classOptions = classes
+      .filter(c => c.active)
+      .map(c => `<option value="${this.escapeHtml(c.id)}">${this.escapeHtml(c.name)} · ${this.escapeHtml(c.poles?.name || "")}</option>`)
+      .join("");
+
+    this.el("attClass").innerHTML = classOptions;
+    this.el("reportClass").innerHTML = '<option value="">Todas as turmas permitidas</option>' + classOptions;
+    this.el("reportPole").innerHTML = '<option value="">Todos os polos</option>' +
+      poles.map(p => `<option value="${this.escapeHtml(p.id)}">${this.escapeHtml(p.name)}</option>`).join("");
+  },
+
+  renderAttendanceArea(roster, draftInfoMessage) {
+    const draftNotice = this.el("draftNotice");
+    if (draftInfoMessage) {
+      draftNotice.textContent = draftInfoMessage;
+      draftNotice.classList.remove("hidden");
+    } else {
+      draftNotice.classList.add("hidden");
+    }
+
+    const rosterHtml = roster.map((r, idx) => `
+      <div class="attrow">
+        <div>${this.escapeHtml(r.name)}</div>
+        <select class="statusselect" data-index="${idx}">
+          <option value="">Pendente</option>
+          <option value="present" ${r.status === "present" ? "selected" : ""}>Presente</option>
+          <option value="absent" ${r.status === "absent" ? "selected" : ""}>Ausente</option>
+          <option value="justified" ${r.status === "justified" ? "selected" : ""}>Justificado</option>
+        </select>
+      </div>`).join("");
+
+    this.el("roster").innerHTML = rosterHtml || '<div class="empty">Nenhuma matrícula válida nesta data.</div>';
+    this.el("attendanceArea").classList.remove("hidden");
+    this.updatePendingCounter(roster);
+  },
+
+  updatePendingCounter(roster) {
+    const pending = roster.filter(r => !r.status).length;
+    this.el("pendingCount").textContent = `${pending} pendência(s)`;
+    this.el("syncStatus").textContent = pending ? "Preencha todos os alunos antes de concluir" : "Pronto para sincronizar";
+    this.el("syncStatus").className = "sync " + (pending ? "pending" : "online");
+  },
+
+  markAttendanceSynced() {
+    this.el("draftNotice").classList.add("hidden");
+    this.el("syncStatus").textContent = "Sincronizada";
+    this.el("syncStatus").className = "sync online";
+  },
+
+  renderReportResults({ present, absent, justified, rateText, evasionList }) {
+    this.el("rPresent").textContent = present;
+    this.el("rAbsent").textContent = absent;
+    this.el("rExcused").textContent = justified;
+    this.el("rRate").textContent = rateText;
+
+    const evasionHtml = evasionList.map(item => `
+      <tr>
+        <td>${this.escapeHtml(item.studentName)}</td>
+        <td>${this.escapeHtml(item.className)}</td>
+        <td>${item.count}</td>
+        <td><span class="pill warn">Acompanhar</span></td>
+      </tr>`).join("");
+
+    this.el("evasionBody").innerHTML = evasionHtml || '<tr><td colspan="4" class="empty">Nenhum caso atingiu o limiar provisório.</td></tr>';
+  },
+
+  // --- Helpers de Formulário e Diálogos Customizados (Sem confirm() nativo) ---
+  inputField(name, label, type = "text", value = "", required = true) {
+    return `<label>${label}</label><input name="${name}" type="${type}" value="${this.escapeHtml(value ?? "")}" ${required ? "required" : ""}>`;
+  },
+
+  selectField(name, label, options, selectedValue = "") {
+    const optsHtml = options.map(o =>
+      `<option value="${this.escapeHtml(o.value)}" ${o.value === selectedValue ? "selected" : ""}>${this.escapeHtml(o.label)}</option>`
+    ).join("");
+    return `<label>${label}</label><select name="${name}" required>${optsHtml}</select>`;
+  },
+
+  openFormModal(title, fieldsHtml, onSubmitCallback) {
+    const modal = this.el("modal");
+    const form = this.el("modalForm");
+    this.el("modalTitle").textContent = title;
+    form.innerHTML = fieldsHtml +
+      '<div class="actions" style="margin-top:18px"><button type="submit">Salvar</button><button type="button" class="secondary" id="cancelModal">Cancelar</button></div>';
+
+    modal.showModal();
+    this.el("cancelModal").onclick = () => modal.close();
+
+    form.onsubmit = async e => {
+      e.preventDefault();
+      const formData = Object.fromEntries(new FormData(e.target).entries());
+      try {
+        const shouldClose = await onSubmitCallback(formData);
+        if (shouldClose !== false) {
+          modal.close();
+          this.showGlobalMessage("Registro salvo com sucesso.", "success");
+        }
+      } catch (err) {
+        this.showGlobalMessage(err.message || "Não foi possível salvar.", "error");
+      }
+    };
+  },
+
+  askConfirmation(title, message) {
+    return new Promise(resolve => {
+      const dialog = this.el("confirmDialog");
+      this.el("confirmTitle").textContent = title;
+      this.el("confirmMessage").textContent = message;
+      dialog.showModal();
+
+      const cleanup = result => {
+        dialog.close();
+        resolve(result);
+      };
+
+      this.el("confirmOkBtn").onclick = () => cleanup(true);
+      this.el("confirmCancelBtn").onclick = () => cleanup(false);
+    });
+  },
+
+  // --- Registro Centralizado de Event Listeners (Delegação Segura) ---
+  bindEvents() {
+    // Login & Logout
+    this.el("loginBtn").onclick = () => Controller.login(this.el("email").value, this.el("password").value);
+    this.el("logoutBtn").onclick = () => Controller.logout();
+    this.el("closeModal").onclick = () => this.el("modal").close();
+
+    // Navegação
+    document.querySelectorAll(".navbtn").forEach(btn => {
+      btn.onclick = () => this.navigateTo(btn.dataset.page);
+    });
+    document.querySelectorAll("[data-go]").forEach(btn => {
+      btn.onclick = () => this.navigateTo(btn.dataset.go);
+    });
+
+    // Filtros de Busca
+    this.el("studentSearch").oninput = e => this.renderStudents(Controller.state.students, e.target.value);
+    this.el("classSearch").oninput = e => this.renderClasses(Controller.state.classes, Controller.isAdmin(), e.target.value);
+
+    // Botões de Criação (Modais)
+    this.el("newStudent").onclick = () => {
+      this.openFormModal(
+        "Novo aluno",
+        this.inputField("full_name", "Nome completo") +
+        this.inputField("birth_date", "Data de nascimento", "date") +
+        this.inputField("guardian_contact", "Contato do responsável", "text", "", false),
+        data => Controller.createStudent(data)
+      );
+    };
+
+    this.el("newPole").onclick = () => {
+      this.openFormModal(
+        "Novo polo",
+        this.inputField("name", "Nome") + this.inputField("address", "Endereço"),
+        data => Controller.createPole(data)
+      );
+    };
+
+    this.el("newClass").onclick = () => {
+      const activePoles = Controller.state.poles.filter(p => p.active).map(p => ({ value: p.id, label: p.name }));
+      const activeTeachers = Controller.state.users.filter(u => u.role === "professor" && u.active).map(u => ({ value: u.id, label: u.full_name }));
+      this.openFormModal(
+        "Nova turma",
+        this.inputField("name", "Nome da turma") +
+        this.inputField("age_range", "Faixa etária") +
+        this.inputField("schedule", "Horário (ex.: Seg/Qua 18:00)") +
+        this.selectField("pole_id", "Polo", activePoles) +
+        this.selectField("teacher_id", "Professor", activeTeachers),
+        data => Controller.createClass(data)
+      );
+    };
+
+    this.el("newEnrollment").onclick = () => {
+      const activeStudents = Controller.state.students.filter(s => s.active).map(s => ({ value: s.id, label: s.full_name }));
+      const activeClasses = Controller.state.classes.filter(c => c.active).map(c => ({ value: c.id, label: c.name }));
+      this.openFormModal(
+        "Nova matrícula",
+        this.selectField("student_id", "Aluno", activeStudents) +
+        this.selectField("class_id", "Turma", activeClasses) +
+        this.inputField("start_date", "Início", "date", Controller.getTodayISO()),
+        data => Controller.createEnrollment(data)
+      );
+    };
+
+    this.el("newUserProfile").onclick = () => {
+      this.openFormModal(
+        "Vincular usuário existente",
+        this.inputField("id", "UUID do usuário (Supabase Auth)") +
+        this.inputField("full_name", "Nome completo") +
+        this.inputField("email", "E-mail", "email") +
+        this.selectField("role", "Perfil", [{ value: "admin", label: "Administrador" }, { value: "professor", label: "Professor" }]),
+        data => Controller.linkUserProfile(data)
+      );
+    };
+
+    // Delegação de Ações nas Tabelas
+    this.el("studentsBody").addEventListener("click", e => {
+      const btn = e.target.closest("button");
+      if (!btn) return;
+      const id = btn.dataset.id;
+      if (btn.dataset.action === "edit-student") {
+        const s = Controller.state.students.find(x => x.id === id);
+        this.openFormModal(
+          "Editar aluno",
+          this.inputField("full_name", "Nome completo", "text", s.full_name) +
+          this.inputField("birth_date", "Data de nascimento", "date", s.birth_date) +
+          this.inputField("guardian_contact", "Contato do responsável", "text", s.guardian_contact || "", false),
+          data => Controller.editStudent(id, data)
+        );
+      } else if (btn.dataset.action === "toggle-student") {
+        Controller.toggleStudentStatus(id, btn.dataset.active === "true");
+      }
+    });
+
+    this.el("classesBody").addEventListener("click", e => {
+      const btn = e.target.closest("[data-edit-class]");
+      if (!btn) return;
+      const c = Controller.state.classes.find(x => x.id === btn.dataset.editClass);
+      const poleOpts = Controller.state.poles.filter(p => p.active || p.id === c.pole_id).map(p => ({ value: p.id, label: p.name }));
+      const teacherOpts = Controller.state.users.filter(u => u.role === "professor" && (u.active || u.id === c.teacher_id)).map(u => ({ value: u.id, label: u.full_name }));
+      this.openFormModal(
+        "Editar turma",
+        this.inputField("name", "Nome da turma", "text", c.name) +
+        this.inputField("age_range", "Faixa etária", "text", c.age_range || "") +
+        this.inputField("schedule", "Horário", "text", c.schedule || "") +
+        this.selectField("pole_id", "Polo", poleOpts, c.pole_id) +
+        this.selectField("teacher_id", "Professor", teacherOpts, c.teacher_id) +
+        this.selectField("active", "Situação", [{ value: "true", label: "Ativa" }, { value: "false", label: "Inativa" }], String(c.active)),
+        data => Controller.editClass(c.id, data)
+      );
+    });
+
+    this.el("polesBody").addEventListener("click", e => {
+      const btn = e.target.closest("[data-toggle-pole]");
+      if (btn) Controller.togglePoleStatus(btn.dataset.togglePole, btn.dataset.active === "true");
+    });
+
+    this.el("enrollmentsBody").addEventListener("click", e => {
+      const btn = e.target.closest("[data-end-enr]");
+      if (btn) Controller.endEnrollment(btn.dataset.endEnr);
+    });
+
+    this.el("usersBody").addEventListener("click", e => {
+      const btn = e.target.closest("[data-toggle-user]");
+      if (btn) Controller.toggleUserStatus(btn.dataset.toggleUser, btn.dataset.active === "true");
+    });
+
+    this.el("historyBody").addEventListener("click", e => {
+      const btn = e.target.closest("[data-reopen-class]");
+      if (!btn) return;
+      this.el("attClass").value = btn.dataset.reopenClass;
+      this.el("attDate").value = btn.dataset.reopenDate;
+      this.el("attSession").value = btn.dataset.reopenSession;
+      this.navigateTo("attendance");
+      Controller.loadAttendanceRoster(btn.dataset.reopenClass, btn.dataset.reopenDate, btn.dataset.reopenSession);
+    });
+
+    // Fluxo de Chamada Eletrônica
+    this.el("loadRoster").onclick = () => {
+      Controller.loadAttendanceRoster(this.el("attClass").value, this.el("attDate").value, this.el("attSession").value);
+    };
+
+    this.el("roster").addEventListener("change", e => {
+      if (e.target.matches("select.statusselect")) {
+        Controller.updateStudentAttendanceStatus(
+          Number(e.target.dataset.index),
+          e.target.value,
+          this.el("attClass").value,
+          this.el("attDate").value,
+          this.el("attSession").value
+        );
+      }
+    });
+
+    this.el("saveLocal").onclick = () => {
+      Controller.saveDraftLocally(this.el("attClass").value, this.el("attDate").value, this.el("attSession").value, true);
+    };
+
+    this.el("submitAttendance").onclick = () => {
+      Controller.submitAttendance(this.el("attClass").value, this.el("attDate").value, this.el("attSession").value);
+    };
+
+    // Relatórios
+    this.el("runReport").onclick = () => {
+      Controller.generateReport({
+        startDate: this.el("reportStart").value,
+        endDate: this.el("reportEnd").value,
+        poleId: this.el("reportPole").value,
+        classId: this.el("reportClass").value
+      });
+    };
+  }
+};
+
+/* ============================================================================
+   PONTO DE ENTRADA DA APLICAÇÃO
+   ============================================================================ */
+window.addEventListener("DOMContentLoaded", () => Controller.init());
+</script>
+</body>
+</html>
