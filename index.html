@@ -269,8 +269,8 @@ footer{padding:20px;text-align:center;color:var(--muted);font-size:12px}
 /* ============================================================================
    CONFIGURAÇÃO INICIAL DO CLIENTE SUPABASE
    ============================================================================ */
-const SUPABASE_URL = "https://SEU-PROJETO.supabase.co";
-const SUPABASE_ANON_KEY = "SUA-CHAVE-ANON";
+const SUPABASE_URL = "https://vymbfnhjlozozrjczntw.supabase.co/rest/v1/";
+const SUPABASE_ANON_KEY = "sb_publishable_L3TeJVu_DPDlP5amRgag4A_ZVP237_g";
 const isConfigured = !SUPABASE_URL.includes("SEU-PROJETO") && !SUPABASE_ANON_KEY.includes("SUA-CHAVE");
 const supabaseClient = isConfigured ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
 
